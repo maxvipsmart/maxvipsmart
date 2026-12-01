@@ -4,17 +4,18 @@ Turn a public GitHub profile photo into a colorful SVG made from text characters
 
 ## Try it
 
-Open [`index.html`](index.html) in a modern browser, enter a GitHub username, and select **Make art**. Download the result as an SVG or copy the SVG markup.
+- Open [`index.html`](index.html) for the profile-photo-to-code-art generator.
+- Open [`morse.html`](morse.html) to turn letters and numbers into a downloadable Morse code image. Type a message and choose **Make image**.
 
-No install, build step, or third-party libraries are needed. The page gets public profile and avatar information from GitHub and generates the artwork in your browser. The photo is not stored in this repository; it is loaded from GitHub when you use the page.
+Open either file in a modern browser. No install, build step, or third-party libraries are needed. The Morse tool generates its SVG image in your browser and includes a link to the [Morse code chart](https://justmorsecodetranslator.com/wp-content/uploads/2026/05/Complete-Morse-Code-Chart-1024x576.webp) for reference.
 
 ## Publish with GitHub Pages
 
-This repository contains a ready-to-host static site. To make it available as a website, open **Settings → Pages** in the repository, choose **Deploy from a branch**, select `main` and `/ (root)`, then save. GitHub will show the published site URL in the Pages settings.
+This repository contains ready-to-host static pages. To make them available as a website, open **Settings → Pages** in the repository, choose **Deploy from a branch**, select `main` and `/ (root)`, then save. GitHub will show the published site URL in the Pages settings. The Morse tool will be available at `/morse.html`.
 
 ## Privacy
 
-The page requests public GitHub profile information and the profile avatar for the username you enter. Image processing and SVG generation happen locally in your browser. No image is uploaded by this project.
+The photo-art page requests public GitHub profile information and the profile avatar for the username you enter. Image processing and SVG generation happen locally in your browser. The Morse tool also processes text locally. No image or message is uploaded by this project.
 
 ## License
 

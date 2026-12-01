@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131c">
+  <meta name="description" content="Turn letters and numbers into a downloadable Morse code image.">
+  <title>Text to Morse Code Image</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #10131c; color: #f4f6fb; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 2rem 1rem; }
+    main { width: min(100%, 820px); }
+    h1 { margin: 0 0 .4rem; font-size: clamp(2rem, 6vw, 3.2rem); letter-spacing: -.04em; }
+    p { color: #b6bfd2; line-height: 1.6; }
+    a { color: #8be9c1; }
+    .card { padding: clamp(1rem, 4vw, 2rem); border: 1px solid #2b3345; border-radius: 20px; background: #171c28; box-shadow: 0 24px 80px #0005; }
+    label { display: block; margin: 1rem 0 .45rem; font-weight: 650; }
+    textarea { display: block; width: 100%; min-height: 110px; resize: vertical; padding: .8rem .9rem; color: #fff; background: #0e121b; border: 1px solid #3a4358; border-radius: 10px; font: inherit; }
+    button { min-height: 46px; padding: 0 1rem; color: #10131c; background: #8be9c1; border: 0; border-radius: 10px; font: inherit; font-weight: 700; cursor: pointer; }
+    button.secondary { color: #e6e9f2; background: #30394c; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1rem; }
+    #status { min-height: 1.6em; color: #8be9c1; }
+    #morse { overflow-wrap: anywhere; padding: .8rem; border-radius: 9px; color: #c9d2e3; background: #0e121b; font: 1rem/1.8 ui-monospace, monospace; }
+    #preview { display: block; width: 100%; margin-top: 1rem; border-radius: 12px; background: white; }
+    .hint { font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Letters, meet Morse.</h1>
+    <p>Type a message and turn each letter into Morse code, then download the result as an image. The dots and dashes are drawn as an SVG—no chart image or upload required.</p>
+    <section class="card" aria-label="Text to Morse code image generator">
+      <label for="message">Your message</label>
+      <textarea id="message" maxlength="180" placeholder="Type letters or numbers…">HELLO WORLD</textarea>
+      <div class="actions"><button id="make" type="button">Make image</button></div>
+      <p id="status" role="status" aria-live="polite">Ready. Letters are separated by spaces; words are separated by /.</p>
+      <h2>Morse code</h2>
+      <div id="morse" aria-live="polite"></div>
+      <div id="preview" aria-label="Generated Morse code image"></div>
+      <div class="actions">
+        <button id="download" class="secondary" type="button" disabled>Download SVG image</button>
+        <button id="copy" class="secondary" type="button" disabled>Copy Morse code</button>
+      </div>
+      <p class="hint">Supports A–Z, 0–9, and common punctuation. Unsupported characters are skipped. <a href="https://justmorsecodetranslator.com/wp-content/uploads/2026/05/Complete-Morse-Code-Chart-1024x576.webp" target="_blank" rel="noopener noreferrer">Open the Morse code chart you shared</a>.</p>
+      <p class="hint"><a href="index.html">Go to the GitHub photo code-art generator</a>.</p>
+    </section>
+  </main>
+  <script>
+    const MORSE = {
+      A: '.-', B: '-...', C: '-.-.', D: '-..', E: '.', F: '..-.', G: '--.', H: '....', I: '..', J: '.---',
+      K: '-.-', L: '.-..', M: '--', N: '-.', O: '---', P: '.--.', Q: '--.-', R: '.-.', S: '...', T: '-',
+      U: '..-', V: '...-', W: '.--', X: '-..-', Y: '-.--', Z: '--..',
+      0: '-----', 1: '.----', 2: '..---', 3: '...--', 4: '....-', 5: '.....', 6: '-....', 7: '--...', 8: '---..', 9: '----.',
+      '.': '.-.-.-', ',': '--..--', '?': '..--..', "'": '.----.', '!': '-.-.--', '/': '-..-.', '(': '-.--.', ')': '-.--.-', '&': '.-...', ':': '---...', ';': '-.-.-.', '=': '-...-', '+': '.-.-.', '-': '-....-', '_': '..--.-', '"': '.-..-.', '$': '...-..-', '@': '.--.-.'
+    };
+    const input = document.querySelector('#message');
+    const make = document.querySelector('#make');
+    const status = document.querySelector('#status');
+    const morseOutput = document.querySelector('#morse');
+    const preview = document.querySelector('#preview');
+    const download = document.querySelector('#download');
+    const copy = document.querySelector('#copy');
+    let svgMarkup = '';
+
+    function encode(text) {
+      return text.toUpperCase().split(/\s+/).filter(Boolean).map(word =>
+        [...word].filter(char => MORSE[char]).map(char => MORSE[char]).join(' ')
+      ).filter(Boolean).join(' / ');
+    }
+
+    function escapeXml(text) {
+      return text.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[char]);
+    }
+
+    function makeSvg(text, code) {
+      const safeText = escapeXml(text.trim() || 'Morse code');
+      const safeCode = escapeXml(code || 'No supported characters');
+      const width = 1100;
+      const lineHeight = 34;
+      const maxChars = 58;
+      const wrapped = code.match(new RegExp(`.{1,${maxChars}}(?:\\s|$)|.{1,${maxChars}}`, 'g')) || [safeCode];
+      const codeLines = wrapped.map(line => line.trim()).filter(Boolean);
+      const height = 190 + codeLines.length * lineHeight;
+      const lines = codeLines.map((line, i) => `<text x="64" y="${160 + i * lineHeight}" fill="#182033" font-family="monospace" font-size="23">${escapeXml(line)}</text>`).join('');
+      return `<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Morse code for ${safeText}" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" rx="24" fill="#f4f7fb"/><text x="64" y="65" fill="#59647a" font-family="system-ui,sans-serif" font-size="19">TEXT TO MORSE CODE</text><text x="64" y="112" fill="#10131c" font-family="system-ui,sans-serif" font-size="32" font-weight="700">${safeText}</text>${lines}<text x="64" y="${height - 24}" fill="#59647a" font-family="system-ui,sans-serif" font-size="15">Dots (.) and dashes (-) · Words separated by /</text></svg>`;
+    }
+
+    function render() {
+      const text = input.value.trim();
+      const code = encode(text);
+      if (!text) {
+        status.textContent = 'Type a message first.';
+        return;
+      }
+      if (!code) {
+        status.textContent = 'No supported letters, numbers, or punctuation found.';
+        return;
+      }
+      const supported = [...text.toUpperCase()].filter(char => /[A-Z0-9]/.test(char)).length;
+      const total = [...text.toUpperCase()].filter(char => /[A-Z0-9]/.test(char)).length;
+      svgMarkup = makeSvg(text, code);
+      morseOutput.textContent = code;
+      preview.innerHTML = svgMarkup;
+      download.disabled = false;
+      copy.disabled = false;
+      status.textContent = `Done! Converted ${supported} letter${supported === 1 ? '' : 's'} or number${supported === 1 ? '' : 's'} into Morse code.`;
+    }
+
+    make.addEventListener('click', render);
+    input.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') render(); });
+    download.addEventListener('click', () => {
+      const url = URL.createObjectURL(new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'morse-code.svg';
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+    copy.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(morseOutput.textContent); status.textContent = 'Morse code copied to clipboard.'; }
+      catch { status.textContent = 'Clipboard access was blocked; select and copy the Morse code above.'; }
+    });
+    render();
+  </script>
+</body>
+</html>
